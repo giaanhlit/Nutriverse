@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="description" content="NUTRIVERSE – The Food Safety Adventure: Trò chơi giáo dục 3D giúp học sinh tiểu học học cách kiểm tra bao bì, hạn sử dụng và chọn thực phẩm an toàn." />
+  <meta name="theme-color" content="#22b573" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta property="og:title" content="NUTRIVERSE – The Food Safety Adventure" />
+  <meta property="og:description" content="Explore Smart. Choose Safe. Trò chơi phiêu lưu 3D giáo dục an toàn thực phẩm dành cho học sinh tiểu học." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%2322b573'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='38'%3E%F0%9F%8C%B1%3C/text%3E%3C/svg%3E" />
+  <title>NUTRIVERSE – The Food Safety Adventure</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles/main.css?v=20261215" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/",
+      "./src/config.js": "./src/config.js?v=20261215",
+      "./src/data/products.js": "./src/data/products.js?v=20261215",
+      "./src/systems/audio.js": "./src/systems/audio.js?v=20261215",
+      "./src/systems/controls.js": "./src/systems/controls.js?v=20261215",
+      "./src/systems/economy.js": "./src/systems/economy.js?v=20261215",
+      "./src/systems/missions.js": "./src/systems/missions.js?v=20261215",
+      "./src/systems/progression.js": "./src/systems/progression.js?v=20261215",
+      "./src/systems/scanner.js": "./src/systems/scanner.js?v=20261215",
+      "./src/systems/state.js": "./src/systems/state.js?v=20261215",
+      "./src/systems/storage.js": "./src/systems/storage.js?v=20261215",
+      "./src/ui/uiManager.js": "./src/ui/uiManager.js?v=20261215",
+      "./src/world/assetRegistry.js": "./src/world/assetRegistry.js?v=20261215",
+      "./src/world/canteenScene.js": "./src/world/canteenScene.js?v=20261215",
+      "./src/world/characters.js": "./src/world/characters.js?v=20261215",
+      "./src/world/kaykitAssets.js": "./src/world/kaykitAssets.js?v=20261215",
+      "./src/world/productFactory.js": "./src/world/productFactory.js?v=20261215"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <canvas id="game-canvas" aria-label="Không gian 3D NutriVerse"></canvas>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="overlay-screen active">
+      <div class="loading-card">
+        <div class="brand-pill">NUTRIVERSE</div>
+        <h1>Đang chuẩn bị Nhà ăn 3D...</h1>
+        <p class="subtitle">Explore Smart. Choose Safe.</p>
+        <div class="progress-track">
+          <div id="loading-bar" class="progress-fill" style="width: 10%"></div>
+        </div>
+        <div id="loading-text" class="loading-text">Đang tải tài nguyên...</div>
+        <div id="loading-error" class="loading-error hidden" role="alert">
+          <p id="loading-error-msg">Không thể tải đủ tài nguyên 3D. Vui lòng kiểm tra kết nối mạng và thử lại nhé!</p>
+          <button id="btn-loading-retry" class="btn btn-primary" type="button">🔄 Tải lại trò chơi</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Menu -->
+    <div id="main-menu" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-label="Menu chính">
+      <div class="menu-shell">
+        <div class="menu-header">
+          <div class="logo-badge">🌟 NUTRIVERSE</div>
+          <h1 class="game-title">THE FOOD SAFETY ADVENTURE</h1>
+          <p class="game-slogan">Explore Smart. Choose Safe.</p>
+        </div>
+
+        <nav class="menu-vertical" aria-label="Chọn thế giới">
+          <button id="btn-world-school" class="menu-btn menu-btn-primary" type="button">
+            <span class="menu-icon">🏫</span>
+            <span class="menu-label">
+              <strong>NUTRI SCHOOL</strong>
+              <small>Nhà ăn trường học • Đã mở khóa</small>
+            </span>
+            <span class="menu-arrow">▶</span>
+          </button>
+
+          <button id="btn-world-street" class="menu-btn menu-btn-locked" type="button" aria-disabled="true">
+            <span class="menu-icon">🛵</span>
+            <span class="menu-label">
+              <strong>NUTRI STREET</strong>
+              <small>Phố ẩm thực • Sắp ra mắt</small>
+            </span>
+            <span class="lock-pill">🔒 Khóa</span>
+          </button>
+
+          <button id="btn-world-home" class="menu-btn menu-btn-locked" type="button" aria-disabled="true">
+            <span class="menu-icon">🏡</span>
+            <span class="menu-label">
+              <strong>NUTRI HOME</strong>
+              <small>Căn bếp gia đình • Sắp ra mắt</small>
+            </span>
+            <span class="lock-pill">🔒 Khóa</span>
+          </button>
+
+          <button id="btn-how-to-play" class="menu-btn menu-btn-secondary" type="button">
+            <span class="menu-icon">📖</span>
+            <span class="menu-label">
+              <strong>HƯỚNG DẪN CHƠI</strong>
+              <small>Cách di chuyển, xoay 360° &amp; mua sắm an toàn</small>
+            </span>
+            <span class="menu-arrow">➜</span>
+          </button>
+        </nav>
+
+        <div id="menu-toast" class="menu-toast hidden" role="status"></div>
+      </div>
+    </div>
+
+    <!-- Nutri School Submenu -->
+    <div id="school-submenu" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-label="Menu Nutri School">
+      <div class="card-modal compact-modal">
+        <div class="modal-badge">🏫 THẾ GIỚI 1</div>
+        <h2>NUTRI SCHOOL</h2>
+        <p class="modal-desc">Cùng Bibi và Giáo sư Nutri khám phá nhà ăn trường học, kiểm tra thực phẩm an toàn và nhận Dấu ấn NUTRI nhé!</p>
+        <div id="save-preview-box" class="save-preview-box hidden"></div>
+        <div id="school-submenu-actions" class="stack-actions"></div>
+        <button id="btn-submenu-back" class="btn btn-ghost" type="button">⬅ Quay lại Menu chính</button>
+      </div>
+    </div>
+
+    <!-- How To Play Modal -->
+    <div id="guide-modal" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-label="Hướng dẫn chơi">
+      <div class="card-modal wide-modal">
+        <div class="modal-header-row">
+          <h2>📖 HƯỚNG DẪN CHƠI</h2>
+          <button id="btn-close-guide" class="btn-icon-close" type="button" aria-label="Đóng hướng dẫn">✕</button>
+        </div>
+        <div class="guide-grid">
+          <div class="guide-card">
+            <div class="guide-emoji">🚶</div>
+            <h3>1. Di chuyển trong nhà ăn</h3>
+            <p><strong>Máy tính:</strong> Dùng phím <strong>W A S D</strong> để đi, rê chuột để nhìn, <strong>V</strong> ngồi/đứng, <strong>E</strong> tương tác, <strong>ESC</strong> tạm dừng.</p>
+            <p><strong>Điện thoại:</strong> Dùng cần gạt bên trái để đi, vuốt màn hình để nhìn, bấm nút <strong>Kiểm tra / Nói</strong>.</p>
+          </div>
+          <div class="guide-card">
+            <div class="guide-emoji">🔍</div>
+            <h3>2. Nutri Scanner 360°</h3>
+            <p>Hướng tâm ngắm vào hộp sữa, chai nước hoặc món ăn rồi bấm <strong>E</strong>.</p>
+            <p>Kéo xoay sản phẩm đủ các mặt để xem <strong>bao bì</strong>, <strong>NSX / HSD</strong> và <strong>biểu tượng bảo quản</strong>!</p>
+          </div>
+          <div class="guide-card">
+            <div class="guide-emoji">🛒</div>
+            <h3>3. Chọn đúng &amp; Thanh toán</h3>
+            <p>Mỗi bạn bắt đầu với <strong>50 Food Coins</strong>. Chỉ thêm đồ <strong>an toàn</strong> vào giỏ hàng.</p>
+            <p>Tới quầy thu ngân gặp <strong>Cô Thu Ngân</strong> để thanh toán. Món hỏng hoặc hết hạn sẽ bị từ chối nhé!</p>
+          </div>
+          <div class="guide-card">
+            <div class="guide-emoji">🏅</div>
+            <h3>4. Nhiệm vụ &amp; Dấu ấn</h3>
+            <p>Hoàn thành lần lượt: <strong>Hai hộp sữa</strong> ➜ <strong>Thám tử bao bì</strong> ➜ <strong>Chuyên gia hạn sử dụng</strong> ➜ <strong>Bậc thầy bảo quản</strong> ➜ <strong>Giỏ hàng thông minh</strong> để nhận <strong>Dấu ấn NUTRI</strong>!</p>
+          </div>
+        </div>
+        <div class="modal-footer-center">
+          <button id="btn-guide-ok" class="btn btn-primary" type="button">Đã hiểu! Bắt đầu nào 🚀</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Gameplay HUD -->
+    <div id="hud" class="hud hidden">
+      <!-- Top Bar -->
+      <div class="hud-top">
+        <div class="hud-stats">
+          <div class="stat-pill stat-coins" title="Food Coins">
+            <span class="stat-icon">🪙</span>
+            <div>
+              <div class="stat-label">Food Coins</div>
+              <div id="hud-coins" class="stat-value">50</div>
+            </div>
+          </div>
+
+          <div class="stat-pill stat-exp" title="Kinh nghiệm và cấp độ">
+            <span class="stat-icon">⭐</span>
+            <div class="exp-col">
+              <div class="exp-top-row">
+                <span id="hud-level" class="stat-label">Cấp 1 • Tân binh</span>
+                <span id="hud-exp-text" class="stat-value-sm">0 EXP</span>
+              </div>
+              <div class="exp-bar-track">
+                <div id="hud-exp-bar" class="exp-bar-fill" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="hud-badges-row" class="hud-badges-row" aria-label="Huy hiệu đã đạt"></div>
+        </div>
+
+        <div class="hud-mission-card" id="hud-mission-card">
+          <div class="mission-chip">NHIỆM VỤ HIỆN TẠI</div>
+          <div class="mission-head">
+            <strong id="hud-mission-title">Hai hộp sữa đầu tiên</strong>
+            <div class="mission-head-right">
+              <button id="btn-toggle-smart-list" class="btn-toggle-list hidden" type="button">Thu gọn ▲</button>
+              <span id="hud-mission-progress" class="mission-progress-pill">0/2</span>
+            </div>
+          </div>
+          <p id="hud-mission-desc" class="mission-sub">Đi theo các chấm sáng tới kệ sữa và kiểm tra 2 hộp sữa.</p>
+          <div id="hud-smart-checklist" class="smart-checklist hidden"></div>
+        </div>
+
+        <div class="hud-top-actions">
+          <button id="btn-hud-cart" class="hud-action-btn" type="button" title="Giỏ hàng">
+            🛒 <span>Giỏ hàng</span> <em id="hud-cart-count" class="count-badge">0</em>
+          </button>
+          <button id="btn-hud-music" class="hud-icon-btn" type="button" title="Bật/Tắt nhạc nền" aria-label="Bật/Tắt nhạc nền">🎵</button>
+          <button id="btn-hud-sfx" class="hud-icon-btn" type="button" title="Bật/Tắt hiệu ứng âm thanh" aria-label="Bật/Tắt hiệu ứng âm thanh">🔊</button>
+          <button id="btn-hud-settings" class="hud-icon-btn" type="button" title="Cài đặt / Tạm dừng" aria-label="Cài đặt">⚙️</button>
+        </div>
+      </div>
+
+      <!-- Center Crosshair & Prompt -->
+      <div id="crosshair" class="crosshair" aria-hidden="true"></div>
+      <div id="interact-prompt" class="interact-prompt hidden">
+        <span class="key-cap">E</span>
+        <span id="interact-label">Kiểm tra sản phẩm</span>
+      </div>
+
+      <!-- Pointer Lock Helper Pill (Desktop) -->
+      <div id="pointer-hint" class="pointer-hint hidden">
+        🖱️ Nhấp vào màn hình để xoay góc nhìn tự do • Nhấn <strong>ESC</strong> để mở chuột
+      </div>
+
+      <!-- Non-blocking NPC Dialogue Banner -->
+      <div id="dialogue-banner" class="dialogue-banner hidden" role="status">
+        <div id="dialogue-avatar" class="dialogue-avatar">🌱</div>
+        <div class="dialogue-body">
+          <div class="dialogue-speaker-row">
+            <strong id="dialogue-speaker">Bibi</strong>
+            <span id="dialogue-timer" class="dialogue-timer">10s</span>
+          </div>
+          <p id="dialogue-text"></p>
+        </div>
+        <button id="btn-dialogue-skip" class="btn-skip" type="button">Bỏ qua ⏭</button>
+      </div>
+
+      <!-- Bottom-Left Tools (Bag + History) -->
+      <div class="hud-bottom-left">
+        <button id="btn-hud-bag" class="hud-tool-btn bag-btn" type="button">
+          🎒 <span>Túi đồ</span> <em id="hud-bag-count" class="count-badge">0</em>
+        </button>
+        <button id="btn-hud-history" class="hud-tool-btn history-btn" type="button">
+          📋 <span>Lịch sử kiểm tra</span> <em id="hud-history-count" class="count-badge">0</em>
+        </button>
+      </div>
+
+      <!-- Bottom-Right Desktop Posture Indicator -->
+      <div id="posture-pill" class="posture-pill">
+        <span class="key-cap-sm">V</span> <span id="posture-text">Đang đứng</span>
+      </div>
+
+      <!-- Mobile Touch Controls -->
+      <div id="mobile-controls" class="mobile-controls hidden">
+        <div id="joystick-zone" class="joystick-zone" aria-label="Cần gạt di chuyển">
+          <div class="joystick-base">
+            <div id="joystick-knob" class="joystick-knob"></div>
+          </div>
+        </div>
+        <div id="touch-look-zone" class="touch-look-zone" aria-label="Vuốt để nhìn"></div>
+        <div class="mobile-actions">
+          <button id="btn-mobile-crouch" class="mobile-btn mobile-btn-crouch" type="button">🧎 Ngồi</button>
+          <button id="btn-mobile-interact" class="mobile-btn mobile-btn-interact hidden" type="button">🔍 Kiểm tra</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dedicated Mission Notification Modal -->
+    <div id="mission-modal" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-label="Thông báo nhiệm vụ">
+      <div class="card-modal mission-notice-modal">
+        <div class="modal-badge" id="mission-modal-badge">🎯 NHIỆM VỤ MỚI</div>
+        <h2 id="mission-modal-title">Nhiệm vụ</h2>
+        <div id="mission-modal-art" class="mission-modal-art">🥛</div>
+        <p id="mission-modal-body" class="modal-desc"></p>
+        <div id="mission-modal-list" class="mission-target-list hidden"></div>
+        <div id="mission-modal-reward" class="reward-pill"></div>
+        <button id="btn-mission-continue" class="btn btn-primary btn-lg" type="button">Tiếp tục nào! ▶</button>
+      </div>
+    </div>
+
+    <!-- Nutri Scanner 360 Modal -->
+    <div id="scanner-modal" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-label="Nutri Scanner 360 độ">
+      <div class="scanner-shell">
+        <div class="scanner-header">
+          <div class="scanner-title-group">
+            <div class="scanner-badge-row">
+              <span id="scanner-mode-pill" class="scanner-pill">🔍 NUTRI SCANNER 360°</span>
+              <span class="device-led" aria-hidden="true"></span>
+            </div>
+            <h2 id="scanner-product-name">Tên sản phẩm</h2>
+            <p id="scanner-product-meta" class="scanner-meta"></p>
+          </div>
+          <div class="scanner-header-right">
+            <div class="today-chip">📅 Hôm nay: <strong id="scanner-today-date">10/12/2026</strong></div>
+            <button id="btn-scanner-close" class="btn-scanner-close" type="button" aria-label="Đóng máy quét">✕ Đóng</button>
+          </div>
+        </div>
+
+        <div class="scanner-body">
+          <div class="scanner-viewport-wrap">
+            <div class="lens-corner tl" aria-hidden="true"></div>
+            <div class="lens-corner tr" aria-hidden="true"></div>
+            <div class="lens-corner bl" aria-hidden="true"></div>
+            <div class="lens-corner br" aria-hidden="true"></div>
+
+            <canvas id="scanner-canvas" aria-label="Mô hình 3D xoay 360 độ"></canvas>
+
+            <div class="scanner-drag-tip">👆 Kéo để xoay và quan sát bao bì</div>
+
+            <div class="scanner-bottom-hud">
+              <div class="face-compass" id="scanner-face-compass" aria-label="Các mặt đã quan sát">
+                <span class="face-chip active" data-face="front">Mặt trước</span>
+                <span class="face-chip" data-face="right">Bên phải</span>
+                <span class="face-chip" data-face="back">Mặt sau</span>
+                <span class="face-chip" data-face="left">Bên trái</span>
+              </div>
+              <div id="scanner-rotation-status" class="rotation-status">
+                <div class="rotation-progress-track">
+                  <div id="scanner-rotation-bar" class="rotation-progress-fill" style="width: 0%"></div>
+                </div>
+                <span id="scanner-rotation-text">🔄 Đã xoay kiểm tra: 0%</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="scanner-side-panel" class="scanner-side-panel">
+            <!-- Smart Inspector Product Info Card -->
+            <div id="scanner-info-card" class="scanner-info-card">
+              <div class="info-card-top">
+                <span id="scanner-info-brand" class="info-brand-pill">Thương hiệu</span>
+                <span id="scanner-info-price" class="info-price-pill">🪙 10 FC</span>
+              </div>
+              <div id="scanner-info-category" class="info-cat-label">Nhóm sản phẩm</div>
+              <div class="info-checklist">
+                <div class="info-check-title">🔎 Cách kiểm tra an toàn:</div>
+                <div class="info-check-item">📦 Nhìn hình dáng xem hộp có bị móp, phồng, rách, rò rỉ hay mốc không</div>
+                <div class="info-check-item">🗓️ Xoay mặt sau đối chiếu <strong>NSX / HSD</strong> với ngày <strong>10/12/2026</strong></div>
+                <div class="info-check-item">❄️ Xem biểu tượng bảo quản trên nhãn</div>
+              </div>
+            </div>
+
+            <!-- Quiz Panel (ONLY opens when clicking TRẢ LỜI CÂU HỎI) -->
+            <div id="quiz-box" class="quiz-box hidden">
+              <div class="quiz-badge" id="quiz-mission-name">CÂU HỎI THÁM TỬ</div>
+              <h3 id="quiz-question">Câu hỏi?</h3>
+              <div id="quiz-options" class="quiz-options"></div>
+              <div id="quiz-feedback" class="quiz-feedback hidden"></div>
+            </div>
+
+            <!-- Read-only info shown ONLY when inspecting from Túi đồ -->
+            <div id="bag-readonly-box" class="bag-readonly-box hidden">
+              <div class="quiz-badge">🎒 ĐÃ THANH TOÁN TRONG TÚI ĐỒ</div>
+              <h3>Thông tin sản phẩm</h3>
+              <ul id="bag-readonly-list" class="readonly-list"></ul>
+            </div>
+          </div>
+        </div>
+
+        <div id="scanner-toast" class="scanner-toast hidden" role="alert"></div>
+
+        <div class="scanner-footer">
+          <button id="btn-scanner-reset" class="btn btn-secondary" type="button">🔄 ĐẶT LẠI GÓC NHÌN</button>
+          <button id="btn-scanner-quiz" class="btn btn-accent hidden" type="button">❓ TRẢ LỜI CÂU HỎI</button>
+          <button id="btn-scanner-add-cart" class="btn btn-primary btn-lg" type="button">🛒 THÊM VÀO GIỎ HÀNG</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cart Modal -->
+    <div id="cart-modal" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-label="Giỏ hàng">
+      <div class="card-modal wide-modal">
+        <div class="modal-header-row">
+          <h2>🛒 GIỎ HÀNG CỦA BẠN</h2>
+          <button id="btn-cart-close" class="btn-icon-close" type="button" aria-label="Đóng giỏ hàng">✕</button>
+        </div>
+        <div class="balance-row">
+          <span>Số dư hiện tại: <strong id="cart-balance">50</strong> 🪙 Food Coins</span>
+          <span>Tổng tiền giỏ: <strong id="cart-total">0</strong> 🪙</span>
+        </div>
+        <div id="cart-list" class="item-list"></div>
+        <div class="modal-footer-split">
+          <button id="btn-cart-continue" class="btn btn-secondary" type="button">Tiếp tục khám phá</button>
+          <button id="btn-cart-goto-checkout" class="btn btn-primary" type="button">Đi tới quầy thu ngân 🧾</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Checkout Modal (Cashier) -->
+    <div id="checkout-modal" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-label="Quầy thanh toán">
+      <div class="card-modal wide-modal">
+        <div class="modal-header-row">
+          <h2>🧾 QUẦY THANH TOÁN – CÔ THU NGÂN</h2>
+          <button id="btn-checkout-close" class="btn-icon-close" type="button" aria-label="Đóng thanh toán">✕</button>
+        </div>
+        <div id="checkout-cashier-bubble" class="cashier-bubble">
+          <span>👩‍💼</span>
+          <p id="checkout-cashier-msg">Chào con! Để cô kiểm tra các món trong giỏ hàng và tính tiền Food Coins nhé.</p>
+        </div>
+        <div class="balance-row">
+          <span>Số dư còn lại: <strong id="checkout-balance">50</strong> 🪙</span>
+          <span>Tổng giá trị giỏ: <strong id="checkout-total">0</strong> 🪙</span>
+        </div>
+        <div id="checkout-list" class="item-list"></div>
+        <div class="modal-footer-split">
+          <button id="btn-checkout-back" class="btn btn-secondary" type="button">Quay lại chỉnh giỏ</button>
+          <button id="btn-checkout-pay" class="btn btn-primary btn-lg" type="button">💳 THANH TOÁN NGAY</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bag (Inventory) Modal -->
+    <div id="bag-modal" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-label="Túi đồ">
+      <div class="card-modal wide-modal">
+        <div class="modal-header-row">
+          <h2>🎒 TÚI ĐỒ ĐÃ MUA</h2>
+          <button id="btn-bag-close" class="btn-icon-close" type="button" aria-label="Đóng túi đồ">✕</button>
+        </div>
+        <p class="modal-note">Chỉ những sản phẩm an toàn đã thanh toán thành công mới nằm trong túi đồ. Nhấn vào sản phẩm để xem lại 360°.</p>
+        <div id="bag-list" class="item-list"></div>
+      </div>
+    </div>
+
+    <!-- Inspection History Modal (HIDDEN BY DEFAULT) -->
+    <div id="history-modal" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-label="Lịch sử kiểm tra">
+      <div class="card-modal wide-modal">
+        <div class="modal-header-row">
+          <h2>📋 LỊCH SỬ KIỂM TRA SẢN PHẨM</h2>
+          <button id="btn-history-close" class="btn-icon-close" type="button" aria-label="Đóng lịch sử">✕</button>
+        </div>
+        <p class="modal-note">Ghi lại những sản phẩm bạn đã xoay kiểm tra thực tế bằng Nutri Scanner 360°.</p>
+        <div id="history-list" class="item-list"></div>
+      </div>
+    </div>
+
+    <!-- Smart Cart Completion Modal -->
+    <div id="smart-complete-modal" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-label="Hoàn thành Giỏ hàng thông minh">
+      <div class="card-modal celebrate-modal">
+        <div class="modal-badge">🎉 XUẤT SẮC QUÁ!</div>
+        <h2>HOÀN THÀNH GIỎ HÀNG THÔNG MINH!</h2>
+        <div class="mission-modal-art">🏆🌟🛒</div>
+        <p class="modal-desc">Con đã tìm và thanh toán đủ cả 4 món thực phẩm an toàn thuộc 4 nhóm khác nhau! Bây giờ hãy tiến tới bục thưởng để nhận Dấu ấn NUTRI nhé!</p>
+        <div class="reward-pill">+60 EXP • Mở khóa Bục Dấu ấn NUTRI</div>
+        <button id="btn-find-seal" class="btn btn-primary btn-lg" type="button">✨ ĐI TÌM DẤU ẤN</button>
+      </div>
+    </div>
+
+    <!-- Grand Summary & 3D Nutri Seal Modal -->
+    <div id="summary-modal" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-label="Bảng tổng kết NutriVerse">
+      <div class="card-modal wide-modal celebrate-modal">
+        <div class="modal-badge">🏅 VINH DANH NHÀ THÁM HIỂM</div>
+        <h2>CHÚC MỪNG ĐẠT DẤU ẤN NUTRI!</h2>
+        <div class="summary-grid">
+          <div class="seal-preview-box">
+            <canvas id="seal-canvas" aria-label="Mô hình 3D Dấu ấn Nutri"></canvas>
+            <div class="seal-caption">Dấu ấn NUTRI SCHOOL</div>
+          </div>
+          <div class="summary-stats-box">
+            <div class="summary-stat"><span>⭐ Tổng EXP:</span><strong id="summary-exp">0</strong></div>
+            <div class="summary-stat"><span>🎖️ Cấp độ:</span><strong id="summary-level">Cấp 1</strong></div>
+            <div class="summary-stat"><span>🪙 Food Coins còn lại:</span><strong id="summary-coins">0</strong></div>
+            <div class="summary-stat"><span>🎒 Sản phẩm an toàn đã mua:</span><strong id="summary-bag">0</strong></div>
+            <div class="summary-stat"><span>📋 Lượt kiểm tra 360°:</span><strong id="summary-inspections">0</strong></div>
+            <div id="summary-badges" class="summary-badges"></div>
+          </div>
+        </div>
+        <div class="modal-footer-split">
+          <button id="btn-summary-explore" class="btn btn-secondary" type="button">Tiếp tục dạo nhà ăn</button>
+          <button id="btn-summary-menu" class="btn btn-primary" type="button">Về Menu chính 🏠</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause / Settings Modal -->
+    <div id="settings-modal" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-label="Cài đặt và Tạm dừng">
+      <div class="card-modal compact-modal">
+        <div class="modal-header-row">
+          <h2>⚙️ TẠM DỪNG &amp; CÀI ĐẶT</h2>
+          <button id="btn-settings-close" class="btn-icon-close" type="button" aria-label="Tiếp tục chơi">✕</button>
+        </div>
+        <div class="settings-list">
+          <label class="setting-row">
+            <span>🎵 Nhạc nền phiêu lưu</span>
+            <input id="toggle-music" type="checkbox" checked />
+          </label>
+          <label class="setting-row">
+            <span>🎼 Âm lượng nhạc nền <em id="val-music-volume" class="setting-pct">65%</em></span>
+            <input id="range-music-volume" type="range" min="0" max="1" step="0.05" value="0.65" />
+          </label>
+          <label class="setting-row">
+            <span>🔊 Bật hiệu ứng âm thanh</span>
+            <input id="toggle-sfx" type="checkbox" checked />
+          </label>
+          <label class="setting-row">
+            <span>🖱️ Âm thanh giao diện <em id="val-ui-volume" class="setting-pct">75%</em></span>
+            <input id="range-ui-volume" type="range" min="0" max="1" step="0.05" value="0.75" />
+          </label>
+          <label class="setting-row">
+            <span>🎒 Hiệu ứng tương tác <em id="val-gameplay-volume" class="setting-pct">85%</em></span>
+            <input id="range-gameplay-volume" type="range" min="0" max="1" step="0.05" value="0.85" />
+          </label>
+          <label class="setting-row">
+            <span>💡 Phản hồi đúng / sai <em id="val-feedback-volume" class="setting-pct">95%</em></span>
+            <input id="range-feedback-volume" type="range" min="0" max="1" step="0.05" value="0.95" />
+          </label>
+          <label class="setting-row">
+            <span>🏆 Âm thanh phần thưởng <em id="val-reward-volume" class="setting-pct">90%</em></span>
+            <input id="range-reward-volume" type="range" min="0" max="1" step="0.05" value="0.9" />
+          </label>
+          <label class="setting-row">
+            <span>🧭 Độ nhạy xoay góc nhìn <em id="val-sensitivity" class="setting-pct">1.0x</em></span>
+            <input id="range-sensitivity" type="range" min="0.5" max="2" step="0.1" value="1" />
+          </label>
+        </div>
+        <div class="stack-actions">
+          <button id="btn-resume-game" class="btn btn-primary" type="button">▶ Tiếp tục chơi</button>
+          <button id="btn-open-guide-pause" class="btn btn-secondary" type="button">📖 Xem hướng dẫn</button>
+          <button id="btn-save-exit" class="btn btn-ghost" type="button">🏠 Lưu &amp; Về Menu chính</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js?v=20261215"></script>
+</body>
+</html>
